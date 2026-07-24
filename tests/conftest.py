@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from uuid import uuid4
 from unittest.mock import AsyncMock, MagicMock
 
@@ -8,10 +9,6 @@ from app.api.v1.tickets import service as api_ticket_service
 from app.core.database import get_db
 from app.main import app
 from app.models.ticket_model import Ticket
-from app.schemas.ticket_schema import (
-    CreateTicketRequest,
-    UpdateTicketRequest,
-)
 from app.services.ticket_service import TicketService
 
 
@@ -104,7 +101,7 @@ def sample_ticket():
 
 @pytest.fixture
 def create_ticket_request():
-    return CreateTicketRequest(
+    return SimpleNamespace(
         title="Sample Ticket",
         priority="high",
     )
@@ -112,7 +109,7 @@ def create_ticket_request():
 
 @pytest.fixture
 def update_ticket_request():
-    return UpdateTicketRequest(
+    return SimpleNamespace(
         title="Updated Ticket",
         priority="medium",
         status="closed",

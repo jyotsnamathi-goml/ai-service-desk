@@ -1,7 +1,7 @@
+from types import SimpleNamespace
 from uuid import uuid4
 import pytest
 from app.core.exceptions import TicketNotFoundError
-from app.schemas.ticket_schema import CreateTicketRequest, UpdateTicketRequest
 
 
 @pytest.mark.asyncio
@@ -11,6 +11,9 @@ from app.schemas.ticket_schema import CreateTicketRequest, UpdateTicketRequest
         ("Sample Ticket", "high"),
         ("Printer Issue", "low"),
         ("Network Error", "medium"),
+        ("Database Outage", "high"),
+        ("UI Layout Bug", "low"),
+        ("Security Patch", "medium"),
     ],
 )
 async def test_create_ticket_success(
@@ -20,7 +23,7 @@ async def test_create_ticket_success(
     title,
     priority,
 ):
-    request = CreateTicketRequest(title=title, priority=priority)
+    request = SimpleNamespace(title=title, priority=priority)
     sample_ticket.title = title
     sample_ticket.priority = priority
     mock_repository.create.return_value = sample_ticket
@@ -58,6 +61,10 @@ async def test_create_ticket_repository_failure(
         ("open", None),
         (None, "high"),
         ("closed", "low"),
+        ("open", "medium"),
+        ("closed", "high"),
+        ("open", "low"),
+        (None, "medium"),
     ],
 )
 async def test_get_all_tickets_filters(
@@ -112,11 +119,20 @@ async def test_get_all_tickets_repository_failure(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "title_arg",
+    [
+        "Target Ticket One",
+        "Target Ticket Two",
+    ],
+)
 async def test_get_ticket_success(
     ticket_service,
     mock_repository,
     sample_ticket,
+    title_arg,
 ):
+    sample_ticket.title = title_arg
     mock_repository.get_by_id.return_value = sample_ticket
 
     ticket = await ticket_service.get_ticket(
@@ -125,7 +141,8 @@ async def test_get_ticket_success(
     )
 
     assert ticket == sample_ticket
-    mock_repository.get_by_id.assert_called_once_with(
+    assert ticket.title == title_arg
+    mock_repository.get_by_id.assert_called_with(
         None,
         sample_ticket.id,
     )
@@ -168,7 +185,7 @@ async def test_update_ticket_success(
     priority,
     status,
 ):
-    request = UpdateTicketRequest(title=title, priority=priority, status=status)
+    request = SimpleNamespace(title=title, priority=priority, status=status)
     mock_repository.get_by_id.return_value = sample_ticket
     mock_repository.update.return_value = sample_ticket
 

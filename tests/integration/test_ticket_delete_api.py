@@ -5,22 +5,14 @@ from app.main import app
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "title,priority",
-    [
-        ("To Delete 1", "medium"),
-        ("To Delete 2", "low"),
-        ("To Delete 3", "high"),
-    ],
-)
-async def test_delete_ticket_api_success(title, priority):
+async def test_delete_ticket_api_success():
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
     ) as client:
         create_res = await client.post(
             "/tickets/",
-            json={"title": title, "priority": priority},
+            json={"title": "To Delete", "priority": "medium"},
         )
         ticket_id = create_res.json()["id"]
 

@@ -19,8 +19,6 @@ async def lifespan(app: FastAPI):
     yield
 
 app=FastAPI(title="Ticket API",Lifespan=lifespan)
-
-
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.API_VERSION,

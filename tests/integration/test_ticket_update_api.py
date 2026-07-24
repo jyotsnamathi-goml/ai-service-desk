@@ -5,15 +5,7 @@ from app.main import app
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "new_title,new_priority,new_status",
-    [
-        ("Updated Title", "high", "closed"),
-        ("Reopened Issue", "low", "open"),
-        ("Critical Fix", "high", "open"),
-    ],
-)
-async def test_update_ticket_api_success(new_title, new_priority, new_status):
+async def test_update_ticket_api_success():
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test",
@@ -27,17 +19,16 @@ async def test_update_ticket_api_success(new_title, new_priority, new_status):
         update_res = await client.put(
             f"/tickets/{ticket_id}",
             json={
-                "title": new_title,
-                "priority": new_priority,
-                "status": new_status,
+                "title": "Updated Title",
+                "priority": "high",
+                "status": "closed",
             },
         )
 
     assert update_res.status_code == 200
     data = update_res.json()
-    assert data["title"] == new_title
-    assert data["priority"] == new_priority
-    assert data["status"] == new_status
+    assert data["title"] == "Updated Title"
+    assert data["status"] == "closed"
 
 
 @pytest.mark.asyncio

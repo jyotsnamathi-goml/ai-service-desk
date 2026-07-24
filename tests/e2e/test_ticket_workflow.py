@@ -71,5 +71,4 @@ async def test_ticket_workflow(
         assert delete_response.json()["message"] == "Ticket deleted successfully"
 
         verify_response = await client.get(f"/tickets/{ticket_id}")
-
         assert verify_response.status_code == 404
