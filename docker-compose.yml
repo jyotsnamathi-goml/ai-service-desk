@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17
+    container_name: service_desk_db
+    restart: always
+    command: >
+      bash -c "
+      openssl req -new -x509 -days 365 -nodes -text -out /tmp/server.crt -keyout /tmp/server.key -subj '/CN=db' &&
+      chmod 600 /tmp/server.key &&
+      chown postgres:postgres /tmp/server.crt /tmp/server.key &&
+      docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key
+      "
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-neondb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-neondb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: service_desk_web
+    restart: always
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-neondb}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

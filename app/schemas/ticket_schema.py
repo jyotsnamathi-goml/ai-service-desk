@@ -8,7 +8,7 @@ from pydantic import (
     ConfigDict,
     computed_field,
     field_validator
-)
+) 
 
 class CreateTicketRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=100)
@@ -24,27 +24,15 @@ class CreateTicketRequest(BaseModel):
         return value
 
 class UpdateTicketRequest(BaseModel):
-    title: str | None = None
-    priority: Literal["low", "medium", "high"] | None = None
-    status: Literal["open", "in_progress", "resolved"] | None = None
-    @field_validator("title")
-    @classmethod
-    def validate_title(cls, value: str | None):
-        if value is None:
-            return value
-
-        value = value.strip()
-
-        if not value:
-            raise ValueError("Title cannot be empty.")
-
-        return value
+    title: str
+    priority: Literal["low", "medium", "high"]
+    status: Literal["open", "closed"]
 
 class TicketResponse(BaseModel):
     id: UUID
     title: str
     priority: Literal["low", "medium", "high"]
-    status: Literal["open", "in_progress", "resolved"]
+    status: Literal["open", "closed"]
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -53,3 +41,10 @@ class TicketResponse(BaseModel):
     @property
     def is_open(self) -> bool:
         return self.status == "open"
+
+class SummarizeRequest(BaseModel):
+    ticket_description: str = Field(min_length=10, max_length=5_000)
+ 
+class SummarizeResponse(BaseModel):
+    summary: str
+    suggested_response: str

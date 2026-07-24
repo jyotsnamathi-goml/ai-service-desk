@@ -1,60 +1,56 @@
-import uuid
+from uuid import UUID
 
-from app.schemas.ticket_schema import CreateTicketRequest
-from datetime import datetime
-tickets = {}
+from sqlalchemy.ext.asyncio import AsyncSession
 
-
-def create_ticket(ticket: CreateTicketRequest):
-    ticket_id = str(uuid.uuid4())
-
-    new_ticket = {
-        "id": uuid.UUID(ticket_id),
-        "title": ticket.title,
-        "priority": ticket.priority,
-        "status": "open",
-        "created_at": datetime.now()
-    }
-
-    tickets[ticket_id] = new_ticket
-
-    return new_ticket
+from app.core.exceptions import TicketNotFoundError
+from app.models.ticket_model import Ticket
+from app.repositories.ticket_repository import TicketRepository
+from app.schemas.ticket_schema import (CreateTicketRequest,UpdateTicketRequest)
 
 
-def get_all_tickets():
-    return list(tickets.values())
+class TicketService:
+    def __init__(self):
+        self.repository = TicketRepository()
 
-def filter_tickets(status: str = None, priority: str = None):
-    filtered_tickets = list(tickets.values())
+    async def create_ticket(self,db: AsyncSession,ticket_data: CreateTicketRequest,) -> Ticket:
+        ticket = Ticket(
+            title=ticket_data.title,
+            priority=ticket_data.priority,
+        )
 
-    if status:
-        filtered_tickets = [
-            ticket for ticket in filtered_tickets
-            if ticket["status"] == status
-        ]
+        return await self.repository.create(db, ticket)
 
-    if priority:
-        filtered_tickets = [
-            ticket for ticket in filtered_tickets
-            if ticket["priority"] == priority
-        ]
+    async def get_all_tickets(self,db: AsyncSession,status: str | None = None,priority: str | None = None) -> list[Ticket]:
+        return await self.repository.get_all(
+            db=db,
+            status=status,
+            priority=priority,
+        )
 
-    return filtered_tickets
+    async def get_ticket(self,db: AsyncSession,ticket_id: UUID,) -> Ticket:
+        ticket = await self.repository.get_by_id(db, ticket_id)
 
-def get_ticket(ticket_id: str):
-    return tickets.get(ticket_id)
+        if ticket is None:
+            raise TicketNotFoundError()
 
+        return ticket
 
-def update_ticket(ticket_id: str, updated_data: dict):
-    ticket = tickets.get(ticket_id)
+    async def update_ticket(self,db: AsyncSession,ticket_id: UUID,ticket_data: UpdateTicketRequest,) -> Ticket:
+        ticket = await self.repository.get_by_id(db, ticket_id)
 
-    if not ticket:
-        return None
+        if ticket is None:
+            raise TicketNotFoundError()
 
-    ticket.update(updated_data)
+        ticket.title = ticket_data.title
+        ticket.priority = ticket_data.priority
+        ticket.status = ticket_data.status
 
-    return ticket
+        return await self.repository.update(db, ticket)
 
+    async def delete_ticket(self,db: AsyncSession,ticket_id: UUID,) -> bool:
+        ticket = await self.repository.get_by_id(db, ticket_id)
+        if ticket is None:
+            raise TicketNotFoundError()
 
-def delete_ticket(ticket_id: str):
-    return tickets.pop(ticket_id, None)
+        await self.repository.delete(db, ticket)
+        return True
